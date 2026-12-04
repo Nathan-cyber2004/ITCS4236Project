@@ -27,8 +27,8 @@ Transform:
   m_GameObject: {fileID: 2171594530307858807}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 0, y: 1.5, z: 0}
+  m_LocalScale: {x: 1.5, y: 1.5, z: 1.5}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4186156919655175313}
@@ -44,7 +44,7 @@ Rigidbody:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2171594530307858807}
   serializedVersion: 4
-  m_Mass: 1
+  m_Mass: 3.375
   m_Drag: 0
   m_AngularDrag: 0.05
   m_CenterOfMass: {x: 0, y: 0, z: 0}
@@ -77,23 +77,26 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   orientation: {fileID: 1112921189437074586}
   playerSpeed: 7
-  walkingSpeed: 7
-  sprintSpeed: 12
+  walkingSpeed: 5.5
+  sprintSpeed: 9.5
   sprintDuration: 5
   sprintCooldown: 2
+  groundAcceleration: 30
+  groundDeceleration: 45
+  sprintFovIncrease: 8
+  fovTransitionSpeed: 10
   readyToSprint: 1
   sprintTimer: 5
   sprintCooldownTimer: 0
-  jumpForce: 9
+  jumpForce: 10
   jumpCoolDown: 0.25
   airMultiplier: 0.4
   readyToJump: 1
-  playerHeight: 2
+  playerHeight: 3
   whatIsGround:
     serializedVersion: 2
     m_Bits: 1
   isPlayerGrounded: 0
-  groundDrag: 5
   jumpKey: 32
   sprintKey: 304
 --- !u!1 &2586759844063274317

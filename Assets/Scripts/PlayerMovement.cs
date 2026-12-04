@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class PlayerMovement : MonoBehaviour
@@ -5,14 +6,18 @@ public class PlayerMovement : MonoBehaviour
     [Header("Movement")]
     public Transform orientation;
     public float playerSpeed;
-    public float walkingSpeed = 7f;
-    public float sprintSpeed = 12f;
+    public float walkingSpeed = 5.5f;
+    public float sprintSpeed = 9.5f;
     public float sprintDuration = 5f;
     public float sprintCooldown = 2f;
     public bool readyToSprint;
     public float sprintTimer;
     public bool isSprinting { get; private set; }
     [SerializeField] private StaminaBar staminaBar;
+    [SerializeField] private float groundAcceleration = 30f;
+    [SerializeField] private float groundDeceleration = 45f;
+    [SerializeField] private float sprintFovIncrease = 8f;
+    [SerializeField] private float fovTransitionSpeed = 10f;
     private bool sprintInputMustBeReleased;
     float horizontalInput;
     float verticalInput;
@@ -24,24 +29,33 @@ public class PlayerMovement : MonoBehaviour
     Rigidbody rb;
 
     [Header("Ground Check")]
-    public float playerHeight = 2f;
+    public float playerHeight = 3f;
     public LayerMask whatIsGround = ~0;
     public bool isPlayerGrounded;
-    public float groundDrag = 5f;
 
     [Header("Controls")]
     public KeyCode jumpKey = KeyCode.Space;
     public KeyCode sprintKey = KeyCode.LeftShift;
 
+    private Camera playerCamera;
+    private float normalFieldOfView;
+    private readonly List<Vector3> wallContactNormals = new List<Vector3>();
+
     void Start()
     {
         rb = GetComponent<Rigidbody>();
         rb.freezeRotation = true;
+        rb.linearDamping = 0f;
         readyToJump = true;
         readyToSprint = true;
         sprintTimer = sprintDuration;
         sprintInputMustBeReleased = false;
         playerSpeed = walkingSpeed;
+        playerCamera = Camera.main;
+        if (playerCamera != null)
+        {
+            normalFieldOfView = playerCamera.fieldOfView;
+        }
 
         if (staminaBar == null)
         {
@@ -58,21 +72,13 @@ public class PlayerMovement : MonoBehaviour
     {
         isPlayerGrounded = Physics.Raycast(transform.position, Vector3.down, playerHeight * 0.5f + 0.2f, whatIsGround);
         PlayerInput();
-        SpeedControl();
+        UpdateSprintCamera();
     }
 
     void FixedUpdate()
     {
         MovePlayer();
-
-        if (isPlayerGrounded)
-        {
-            rb.linearDamping = groundDrag;
-        }
-        else
-        {
-            rb.linearDamping = 0;
-        }
+        wallContactNormals.Clear();
     }
 
     void PlayerInput()
@@ -130,34 +136,86 @@ public class PlayerMovement : MonoBehaviour
     void MovePlayer()
     {
         movementDirection = orientation.forward * verticalInput + orientation.right * horizontalInput;
+        bool hasMovementInput = movementDirection.sqrMagnitude > 0f;
+        Vector3 flatVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
 
-        if (isPlayerGrounded)
+        if (!isPlayerGrounded && !hasMovementInput)
         {
-            rb.AddForce(movementDirection.normalized * playerSpeed * 10f, ForceMode.Force);
+            return;
         }
-        else if (!isPlayerGrounded)
+
+        Vector3 targetVelocity = hasMovementInput
+            ? movementDirection.normalized * playerSpeed
+            : Vector3.zero;
+        flatVelocity = SlideAlongWalls(flatVelocity);
+        targetVelocity = SlideAlongWalls(targetVelocity);
+        float acceleration = isPlayerGrounded
+            ? (hasMovementInput ? groundAcceleration : groundDeceleration)
+            : groundAcceleration * airMultiplier;
+        Vector3 updatedVelocity = Vector3.MoveTowards(
+            flatVelocity,
+            targetVelocity,
+            acceleration * Time.fixedDeltaTime);
+
+        rb.linearVelocity = new Vector3(
+            updatedVelocity.x,
+            rb.linearVelocity.y,
+            updatedVelocity.z);
+    }
+
+    private Vector3 SlideAlongWalls(Vector3 velocity)
+    {
+        for (int i = 0; i < wallContactNormals.Count; i++)
         {
-            rb.AddForce(movementDirection.normalized * playerSpeed * airMultiplier * 10f, ForceMode.Force);
+            Vector3 normal = wallContactNormals[i];
+            if (Vector3.Dot(velocity, normal) < 0f)
+            {
+                velocity = Vector3.ProjectOnPlane(velocity, normal);
+            }
+        }
+
+        return velocity;
+    }
+
+    private void OnCollisionStay(Collision collision)
+    {
+        for (int i = 0; i < collision.contactCount; i++)
+        {
+            ContactPoint contact = collision.GetContact(i);
+            if (Mathf.Abs(contact.normal.y) >= 0.5f)
+            {
+                continue;
+            }
+
+            Vector3 normal = contact.normal;
+            if (Vector3.Dot(normal, transform.position - contact.point) < 0f)
+            {
+                normal = -normal;
+            }
+
+            wallContactNormals.Add(normal);
         }
     }
 
-    private void SpeedControl()
+    private void UpdateSprintCamera()
     {
-        Vector3 flatVel = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
-
-        // Limit movement speed
-        if (flatVel.magnitude > playerSpeed)
+        if (playerCamera == null)
         {
-            Vector3 limitedVelocity = flatVel.normalized * playerSpeed;
-            rb.linearVelocity = new Vector3(limitedVelocity.x, rb.linearVelocity.y, limitedVelocity.z);
+            return;
         }
+
+        float targetFieldOfView = normalFieldOfView + (isSprinting ? sprintFovIncrease : 0f);
+        playerCamera.fieldOfView = Mathf.MoveTowards(
+            playerCamera.fieldOfView,
+            targetFieldOfView,
+            fovTransitionSpeed * Time.deltaTime);
     }
 
     private void Jump()
     {
         // Reset y velocity
         rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
-        rb.AddForce(Vector3.up * jumpForce, ForceMode.Impulse);
+        rb.AddForce(Vector3.up * jumpForce, ForceMode.VelocityChange);
     }
 
     private void ResetJump()
