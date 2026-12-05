@@ -25,7 +25,11 @@ public class InteractableObject : MonoBehaviour, IInteractable
     {
         isOpened = !isOpened;
         animator.SetBool("isOpened", isOpened);
-    }
 
-    
+        KillerDollAI[] dolls = FindObjectsByType<KillerDollAI>(FindObjectsSortMode.None);
+        foreach (KillerDollAI doll in dolls)
+        {
+            doll.HearNoise(transform.position);
+        }
+    }
 }

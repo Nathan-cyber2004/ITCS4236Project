@@ -82,5 +82,10 @@ public class DoorScript : MonoBehaviour, IInteractable
         if (!isLeft) angle = -angle; // right-hinged doors swing the opposite way
 
         _targetRotation = _closedRotation * Quaternion.AngleAxis(angle, _localHingeAxis);
+        KillerDollAI[] dolls = FindObjectsByType<KillerDollAI>(FindObjectsSortMode.None);
+        foreach (KillerDollAI doll in dolls)
+        {
+            doll.HearNoise(transform.position);
+        }
     }
 }

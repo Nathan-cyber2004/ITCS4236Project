@@ -19,6 +19,11 @@ public class KillerDollAI : MonoBehaviour
     public float sightRange = 15f; 
     public bool isPlayerDead = false;
 
+    [Header("Noise / Investigate Settings")]
+    public float hearingRange = 12f;
+    public float investigateArrivalDistance = 1.2f;
+    public float maxInvestigateTime = 5f;
+
     [Header("Breadcrumb Settings")]
      public Transform[] breadcrumbs; 
     private Transform currentBreadcrumb;
@@ -29,6 +34,7 @@ public class KillerDollAI : MonoBehaviour
 
     private Vector3 targetLocation;
     private Rigidbody rb;
+    private float investigateTimer = 0f;
 
     void Start()
     {
@@ -52,6 +58,51 @@ public class KillerDollAI : MonoBehaviour
                 UpdateChaseState();
                 break;
         }
+    }
+
+    // Called when an interactable is used
+    public void HearNoise(Vector3 noisePosition)
+    {
+        if (isPlayerDead || currentState == AIState.Chase)
+            return;
+
+        float distanceToNoise = Vector3.Distance(transform.position, noisePosition);
+        if (distanceToNoise > hearingRange)
+            return;
+
+        Transform closestBreadcrumb = GetClosestBreadcrumbTo(noisePosition);
+        if (closestBreadcrumb != null)
+        {
+            lastBreadcrumb = currentBreadcrumb;
+            currentBreadcrumb = closestBreadcrumb;
+            targetLocation = closestBreadcrumb.position;
+            investigateTimer = 0f;
+            currentState = AIState.Investigate;
+        }
+    }
+
+    Transform GetClosestBreadcrumbTo(Vector3 noisePosition)
+    {
+        if (breadcrumbs == null || breadcrumbs.Length == 0)
+            return null;
+
+        Transform bestMatch = null;
+        float bestDistanceSqr = Mathf.Infinity;
+
+        foreach (Transform crumb in breadcrumbs)
+        {
+            if (crumb == null)
+                continue;
+
+            float distSqr = (crumb.position - noisePosition).sqrMagnitude;
+            if (distSqr < bestDistanceSqr)
+            {
+                bestDistanceSqr = distSqr;
+                bestMatch = crumb;
+            }
+        }
+
+        return bestMatch;
     }
 
     // States
@@ -82,7 +133,22 @@ public class KillerDollAI : MonoBehaviour
 
     void UpdateInvestigateState()
     {
+        if (animator != null)
+        {
+            animator.SetBool("isWalking", true);
+        }
+        investigateTimer += Time.fixedDeltaTime;
+
         MoveTowards(targetLocation, moveSpeed);
+
+        // Resume patrolling if she reaches the breadcrumb OR the investigation timer expires
+        Vector3 flatPos = new Vector3(transform.position.x, targetLocation.y, transform.position.z);
+        if (Vector3.Distance(flatPos, targetLocation) <= investigateArrivalDistance || investigateTimer >= maxInvestigateTime)
+        {
+            investigateTimer = 0f;
+            PickNextBreadcrumb();
+            currentState = AIState.Patrol;
+        }
     }
 
     void UpdateChaseState()
