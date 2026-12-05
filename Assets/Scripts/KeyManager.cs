@@ -10,9 +10,14 @@ public class KeyManager : MonoBehaviour
     {
         public Transform parent;
         public Vector3 position;
+        public string name;
     }
 
     public static KeyManager Instance { get; private set; }
+
+    public int CollectedKeyCount => collectedKeys.Count;
+    public int RequiredKeyCountForDisplay => RequiredKeyCount;
+    public bool HasAllKeys => keys.Count == RequiredKeyCount && collectedKeys.Count >= RequiredKeyCount;
 
     private readonly List<Transform> keys = new List<Transform>();
     private readonly HashSet<Transform> collectedKeys = new HashSet<Transform>();
@@ -63,11 +68,6 @@ public class KeyManager : MonoBehaviour
 
         key.gameObject.SetActive(false);
         UpdateKeysFoundText();
-        if (collectedKeys.Count == keys.Count)
-        {
-            gameManager.ShowVictory();
-        }
-
         return true;
     }
 
@@ -82,7 +82,7 @@ public class KeyManager : MonoBehaviour
 
         List<Transform> spawnPoints = new List<Transform>();
         List<Transform> sceneTransforms = new List<Transform>(
-            FindObjectsByType<Transform>(FindObjectsSortMode.None));
+            FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None));
         for (int i = 0; i < sceneTransforms.Count; i++)
         {
             if (sceneTransforms[i].name == "PossibleKeySpawn")
@@ -101,36 +101,34 @@ public class KeyManager : MonoBehaviour
 
         for (int i = 1; i <= RequiredKeyCount; i++)
         {
-            GameObject keyObject = GameObject.Find("Key" + i);
-            if (keyObject == null)
+            Transform key = null;
+            for (int transformIndex = 0; transformIndex < sceneTransforms.Count; transformIndex++)
+            {
+                if (sceneTransforms[transformIndex].name == "Key" + i)
+                {
+                    key = sceneTransforms[transformIndex];
+                    break;
+                }
+            }
+
+            if (key == null)
             {
                 Debug.LogError("KeyManager could not find Key" + i + " in the scene.", this);
                 keys.Clear();
                 return;
             }
 
-            keys.Add(keyObject.transform);
+            keys.Add(key);
         }
 
         List<KeySpawnLocation> spawnLocations = new List<KeySpawnLocation>(spawnPoints.Count);
         for (int i = 0; i < spawnPoints.Count; i++)
         {
-            Transform parent = spawnPoints[i].parent;
-            while (parent != null)
-            {
-                Transform containingKey = FindKey(parent);
-                if (containingKey == null)
-                {
-                    break;
-                }
-
-                parent = containingKey.parent;
-            }
-
             spawnLocations.Add(new KeySpawnLocation
             {
-                parent = parent,
-                position = spawnPoints[i].position
+                parent = spawnPoints[i].parent,
+                position = spawnPoints[i].position,
+                name = GetSpawnPath(spawnPoints[i])
             });
         }
 
@@ -146,11 +144,48 @@ public class KeyManager : MonoBehaviour
         {
             Transform key = keys[i];
             KeySpawnLocation location = spawnLocations[i];
+            // Keep the key under the same moving drawer transform as its marker.
             key.SetParent(location.parent, true);
-            key.position = location.position;
+            PlaceKeyVisualAt(key, location.position);
             EnsureKeyCollider(key.gameObject);
             KeepKeyInPlace(key);
+            Debug.Log($"Placed {key.name} at PossibleKeySpawn '{location.name}' ({location.position}).", key);
         }
+    }
+
+    private static void PlaceKeyVisualAt(Transform key, Vector3 targetPosition)
+    {
+        Renderer[] renderers = key.GetComponentsInChildren<Renderer>(true);
+        if (renderers.Length == 0)
+        {
+            key.position = targetPosition;
+            return;
+        }
+
+        Bounds visualBounds = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++)
+        {
+            visualBounds.Encapsulate(renderers[i].bounds);
+        }
+
+        // The scene keys have child meshes offset from their root transforms.
+        // Compensate for that offset so the visible key, not only its root, lands
+        // on the spawn marker.
+        Vector3 visualOffset = visualBounds.center - key.position;
+        key.position = targetPosition - visualOffset;
+    }
+
+    private static string GetSpawnPath(Transform spawnPoint)
+    {
+        string path = spawnPoint.name;
+        Transform parent = spawnPoint.parent;
+        while (parent != null)
+        {
+            path = parent.name + "/" + path;
+            parent = parent.parent;
+        }
+
+        return path;
     }
 
     private static void EnsureKeyCollider(GameObject keyObject)

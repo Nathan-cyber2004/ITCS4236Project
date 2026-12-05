@@ -76,21 +76,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   orientation: {fileID: 1112921189437074586}
-  playerSpeed: 7
-  walkingSpeed: 5.5
-  sprintSpeed: 9.5
+  playerSpeed: 4.5
+  walkingSpeed: 4.5
+  sprintSpeed: 7.5
   sprintDuration: 5
   sprintCooldown: 2
-  groundAcceleration: 30
-  groundDeceleration: 45
-  sprintFovIncrease: 8
-  fovTransitionSpeed: 10
+  groundAcceleration: 20
+  groundDeceleration: 26
+  sprintFovIncrease: 6
+  fovTransitionSpeed: 8
   readyToSprint: 1
   sprintTimer: 5
   sprintCooldownTimer: 0
-  jumpForce: 10
+  jumpForce: 8
   jumpCoolDown: 0.25
-  airMultiplier: 0.4
+  airMultiplier: 0.3
   readyToJump: 1
   playerHeight: 3
   whatIsGround:

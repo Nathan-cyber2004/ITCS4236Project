@@ -30,6 +30,7 @@ public class PlayerMovement : MonoBehaviour
 
     [Header("Ground Check")]
     public float playerHeight = 3f;
+    [SerializeField] private float groundCheckPadding = 0.2f;
     public LayerMask whatIsGround = ~0;
     public bool isPlayerGrounded;
 
@@ -38,12 +39,14 @@ public class PlayerMovement : MonoBehaviour
     public KeyCode sprintKey = KeyCode.LeftShift;
 
     private Camera playerCamera;
+    private Collider playerCollider;
     private float normalFieldOfView;
     private readonly List<Vector3> wallContactNormals = new List<Vector3>();
 
     void Start()
     {
         rb = GetComponent<Rigidbody>();
+        playerCollider = GetComponentInChildren<Collider>();
         rb.freezeRotation = true;
         rb.linearDamping = 0f;
         readyToJump = true;
@@ -70,7 +73,15 @@ public class PlayerMovement : MonoBehaviour
 
     void Update()
     {
-        isPlayerGrounded = Physics.Raycast(transform.position, Vector3.down, playerHeight * 0.5f + 0.2f, whatIsGround);
+        float groundCheckDistance = playerCollider != null
+            ? Mathf.Max(0f, transform.position.y - playerCollider.bounds.min.y) + groundCheckPadding
+            : playerHeight * 0.5f + groundCheckPadding;
+        isPlayerGrounded = Physics.Raycast(
+            transform.position,
+            Vector3.down,
+            groundCheckDistance,
+            whatIsGround,
+            QueryTriggerInteraction.Ignore);
         PlayerInput();
         UpdateSprintCamera();
     }

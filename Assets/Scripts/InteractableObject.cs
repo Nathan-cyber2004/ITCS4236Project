@@ -7,6 +7,8 @@ public class InteractableObject : MonoBehaviour, IInteractable
     public Animator animator;
     private bool isOpened;
 
+    public bool IsOpened => isOpened;
+
     void Start()
     {
         animator.SetBool("isOpened", false);

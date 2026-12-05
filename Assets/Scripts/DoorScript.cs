@@ -7,6 +7,10 @@ public class DoorScript : MonoBehaviour, IInteractable
     [SerializeField] private float openSpeed = 180f; // degrees per second
     [SerializeField] private string openDoorText = "[E] to open door";
     [SerializeField] private string closeDoorText = "[E] to close door";
+    [Tooltip("Enable this only on the door that ends the game.")]
+    [SerializeField] private bool isExitDoor;
+    [SerializeField] private string lockedExitText = "Door locked - collect all keys";
+    [SerializeField] private string exitDoorText = "[E] to escape";
 
     [Header("Hinge Axis")]
     [SerializeField] private bool autoDetectHingeAxis = true;
@@ -67,7 +71,27 @@ public class DoorScript : MonoBehaviour, IInteractable
             openSpeed * Time.deltaTime);
     }
 
-    public string InteractionText => doorStatus ? closeDoorText : openDoorText;
+    public string InteractionText
+    {
+        get
+        {
+            if (!isExitDoor)
+            {
+                return doorStatus ? closeDoorText : openDoorText;
+            }
+
+            KeyManager keyManager = KeyManager.Instance;
+            if (keyManager == null || !keyManager.HasAllKeys)
+            {
+                int collected = keyManager != null ? keyManager.CollectedKeyCount : 0;
+                int required = keyManager != null ? keyManager.RequiredKeyCountForDisplay : 3;
+                return $"{lockedExitText} ({collected}/{required})";
+            }
+
+            return exitDoorText;
+        }
+    }
+    public bool IsOpen => doorStatus;
 
     public void Interact()
     {
@@ -76,6 +100,27 @@ public class DoorScript : MonoBehaviour, IInteractable
 
     public void InteractWithDoor()
     {
+        if (isExitDoor)
+        {
+            KeyManager keyManager = KeyManager.Instance;
+            if (keyManager == null || !keyManager.HasAllKeys)
+            {
+                return;
+            }
+
+            GameManager gameManager = FindFirstObjectByType<GameManager>();
+            if (gameManager != null)
+            {
+                gameManager.ShowVictory();
+            }
+            else
+            {
+                Debug.LogError("Exit door requires a GameManager in the scene.", this);
+            }
+
+            return;
+        }
+
         doorStatus = !doorStatus;
 
         float angle = doorStatus ? openAngle : closeAngle;

@@ -14,12 +14,12 @@ public class PlayerInteraction : MonoBehaviour
         mainCamera = Camera.main;
     }
 
-  void Update()
-  {
-    HandleRayCast();
-  }
+    void Update()
+    {
+        HandleRayCast();
+    }
 
-  private void HandleRayCast()
+    private void HandleRayCast()
     {
         RaycastHit hit;
         if (!Physics.SphereCast(
@@ -53,6 +53,7 @@ public class PlayerInteraction : MonoBehaviour
             interactionText.text = "";
             return;
         }
+
         interactionText.text = interactable.InteractionText;
         if (Input.GetKeyDown(KeyCode.E))
         {
