@@ -73,6 +73,12 @@ public class PlayerMovement : MonoBehaviour
 
     void Update()
     {
+        if (Input.GetKeyDown(KeyCode.Escape)) {
+            Application.Quit();
+            #if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false; // Stop play mode in editor
+            #endif
+        }
         float groundCheckDistance = playerCollider != null
             ? Mathf.Max(0f, transform.position.y - playerCollider.bounds.min.y) + groundCheckPadding
             : playerHeight * 0.5f + groundCheckPadding;
