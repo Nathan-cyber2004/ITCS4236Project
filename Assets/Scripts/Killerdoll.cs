@@ -249,13 +249,12 @@ public class KillerDollAI : MonoBehaviour
                 {
                     jumpscareFinished = stateInfo.normalizedTime >= 1f;
                 }
+                isPlayerDead = true;
             }
 
             yield return null;
         }
 
-        isPlayerDead = true;
+        
     }
 }
-
-// Add endgame logic here, such as loading a "Game Over" scene or displaying a UI message.
